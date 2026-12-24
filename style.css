@@ -884,6 +884,113 @@ body {
   display: none !important;
 }
 
+/* --- Modals (Pause / Complete / Game Over / Victory) --- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgba(2, 6, 16, 0.76);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+}
+
+.modal-card {
+  position: relative;
+  width: min(440px, 100%);
+  padding: 1.9rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(165deg, rgba(11, 30, 62, 0.98), rgba(5, 13, 28, 0.98));
+  border: 1px solid var(--border-bright);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.65), 0 0 40px rgba(72, 229, 255, 0.18);
+  text-align: center;
+}
+
+.modal-victory-card {
+  border-color: var(--emerald);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.7), 0 0 56px rgba(52, 245, 181, 0.28);
+}
+
+.victory-halo {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 0.9rem;
+  border-radius: 50%;
+  border: 3px solid var(--emerald);
+  box-shadow: 0 0 30px rgba(52, 245, 181, 0.6), inset 0 0 18px rgba(72, 229, 255, 0.4);
+  animation: slowSpin 10s linear infinite;
+}
+
+.modal-card h2 {
+  font-family: var(--font-display);
+  letter-spacing: 0.08em;
+  font-size: 1.55rem;
+  margin-bottom: 0.45rem;
+}
+
+.modal-sub {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1.35rem;
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
+.emerald-text {
+  color: var(--emerald);
+}
+
+.result-stars {
+  font-size: 2.1rem;
+  letter-spacing: 0.2em;
+  color: var(--amber);
+  text-shadow: 0 0 18px rgba(255, 190, 79, 0.55);
+  margin: 0.6rem 0 1rem;
+}
+
+.result-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  margin-bottom: 1.35rem;
+  text-align: left;
+}
+
+.result-stats > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(12, 30, 62, 0.75);
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.result-stats strong {
+  font-family: var(--font-mono);
+  color: var(--text-main);
+}
+
+.result-stats .result-total {
+  border: 1px solid rgba(52, 245, 181, 0.42);
+  background: rgba(52, 245, 181, 0.1);
+}
+
+.result-stats .result-total strong {
+  color: var(--emerald);
+  font-size: 1.05rem;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.58rem;
+}
+
 .hud-bottom {
   display: flex;
   justify-content: center;

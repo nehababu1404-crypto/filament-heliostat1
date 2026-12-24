@@ -218,6 +218,77 @@
         <button id="btn-main-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
       </footer>
     </section>
+
+    <!-- PAUSE MODAL -->
+    <div id="modal-pause" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Game Paused">
+      <div class="modal-card">
+        <p class="eyebrow">SIMULATION SUSPENDED</p>
+        <h2>Game Paused</h2>
+        <p class="modal-sub">EMP timers and cryogenic cycles are frozen.</p>
+        <div class="modal-actions">
+          <button id="btn-resume-game" class="btn btn-primary" type="button">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary" type="button">Restart Level</button>
+          <button id="btn-pause-levels" class="btn btn-ghost" type="button">Level Select</button>
+          <button id="btn-pause-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEVEL COMPLETE MODAL -->
+    <div id="modal-complete" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Level Completed">
+      <div class="modal-card">
+        <p class="eyebrow">VAULT ARRAY ONLINE</p>
+        <h2 id="complete-title">Level Complete!</h2>
+        <div id="complete-stars" class="result-stars" aria-label="Star rating">★★★</div>
+        <div class="result-stats">
+          <div><span>Territory Enclosed</span><strong id="res-territory">9 cells</strong></div>
+          <div><span>Valves Activated</span><strong id="res-valves">1 / 1</strong></div>
+          <div><span>Remaining Energy</span><strong id="res-energy">16</strong></div>
+          <div><span>Fracture Hits</span><strong id="res-fractures">0</strong></div>
+          <div class="result-total"><span>Score Earned</span><strong id="res-score">1,250</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-next-level" class="btn btn-primary" type="button">Next Level</button>
+          <button id="btn-complete-replay" class="btn btn-secondary" type="button">Replay</button>
+          <button id="btn-complete-levels" class="btn btn-ghost" type="button">Level Select</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div id="modal-gameover" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Energy Depleted">
+      <div class="modal-card">
+        <p class="eyebrow danger-text">CRITICAL POWER LOSS</p>
+        <h2>Vault Containment Failed</h2>
+        <p id="gameover-reason" class="modal-sub">Energy allowance exhausted before stabilizing all valves.</p>
+        <div class="modal-actions">
+          <button id="btn-gameover-retry" class="btn btn-primary" type="button">Retry Level</button>
+          <button id="btn-gameover-levels" class="btn btn-ghost" type="button">Level Select</button>
+          <button id="btn-gameover-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL VICTORY MODAL -->
+    <div id="modal-victory" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Heliostat Core Stabilized">
+      <div class="modal-card modal-victory-card">
+        <div class="victory-halo" aria-hidden="true"></div>
+        <p class="eyebrow emerald-text">ALL SIX VAULTS SYNCHRONIZED</p>
+        <h2>HELIOSTAT CORE STABILIZED</h2>
+        <div id="victory-stars" class="result-stars">★★★</div>
+        <div class="result-stats">
+          <div><span>Total Score</span><strong id="vic-score">0</strong></div>
+          <div><span>Levels Completed</span><strong id="vic-levels">6 / 6</strong></div>
+          <div><span>Total Energy Used</span><strong id="vic-energy">0</strong></div>
+          <div><span>Overall Rating</span><strong id="vic-rating">APEX ARCHITECT</strong></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-victory-replay" class="btn btn-primary" type="button">Replay Campaign</button>
+          <button id="btn-victory-levels" class="btn btn-secondary" type="button">Level Select</button>
+          <button id="btn-victory-menu" class="btn btn-ghost" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
   </div>
   <script type="module" src="src/main.js"></script>
 </body>

@@ -47,9 +47,45 @@ export function initApp() {
     const el = document.getElementById(id);
     if (el) el.addEventListener('click', fn);
   };
+  const goToMenu = () => {
+    ui.hideAllModals();
+    ui.showScreen('menu');
+    game.setState(GAME_STATES.MENU);
+  };
+  const goToLevels = () => {
+    ui.hideAllModals();
+    ui.renderLevelGrid(null, LEVELS);
+    ui.showScreen('levels');
+    game.setState(GAME_STATES.LEVEL_SELECT);
+  };
+
   bindBtn('btn-restart', () => game.restartLevel());
   bindBtn('btn-clear-trace', () => game.clearTrace());
   bindBtn('btn-pause', () => game.togglePause());
+  bindBtn('btn-resume-game', () => game.togglePause());
+  bindBtn('btn-pause-restart', () => game.restartLevel());
+  bindBtn('btn-pause-levels', goToLevels);
+  bindBtn('btn-pause-menu', goToMenu);
+  bindBtn('btn-next-level', () => {
+    ui.hideAllModals();
+    const nextId = Math.min(6, game.currentLevelId + 1);
+    game.loadLevel(nextId, false);
+    game.setState(GAME_STATES.PLAYING);
+  });
+  bindBtn('btn-complete-replay', () => game.restartLevel());
+  bindBtn('btn-complete-levels', goToLevels);
+  bindBtn('btn-gameover-retry', () => game.restartLevel());
+  bindBtn('btn-gameover-levels', goToLevels);
+  bindBtn('btn-gameover-menu', goToMenu);
+  bindBtn('btn-victory-replay', () => {
+    ui.hideAllModals();
+    game.totalScore = 0;
+    game.totalEnergyUsed = 0;
+    game.loadLevel(1, false);
+    game.setState(GAME_STATES.PLAYING);
+  });
+  bindBtn('btn-victory-levels', goToLevels);
+  bindBtn('btn-victory-menu', goToMenu);
 
   return { title: GAME_TITLE, version: GAME_VERSION, ui, game };
 }

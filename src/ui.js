@@ -149,4 +149,66 @@ export class UIManager {
       el.classList.remove('visible');
     }, duration);
   }
+
+  hideAllModals() {
+    ['modal-pause', 'modal-complete', 'modal-gameover', 'modal-victory'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    });
+  }
+
+  showPauseModal(show) {
+    const el = document.getElementById('modal-pause');
+    if (el) el.classList.toggle('hidden', !show);
+  }
+
+  showLevelCompleteModal(data) {
+    this.hideAllModals();
+    const starsEl = document.getElementById('complete-stars');
+    const titleEl = document.getElementById('complete-title');
+    const territoryEl = document.getElementById('res-territory');
+    const valvesEl = document.getElementById('res-valves');
+    const energyEl = document.getElementById('res-energy');
+    const fracturesEl = document.getElementById('res-fractures');
+    const scoreEl = document.getElementById('res-score');
+    const nextBtn = document.getElementById('btn-next-level');
+
+    if (titleEl) titleEl.textContent = `Level ${data.levelId}: ${data.levelName}`;
+    if (starsEl) starsEl.textContent = '★'.repeat(data.stars) + '☆'.repeat(3 - data.stars);
+    if (territoryEl) territoryEl.textContent = `${data.totalArea} cells`;
+    if (valvesEl) valvesEl.textContent = `${data.valvesActivated} / ${data.totalValves}`;
+    if (energyEl) energyEl.textContent = `${data.energyRemaining} / ${data.maxEnergy}`;
+    if (fracturesEl) fracturesEl.textContent = String(data.fractureHits);
+    if (scoreEl) scoreEl.textContent = data.score.toLocaleString();
+    if (nextBtn) nextBtn.classList.toggle('hidden', data.levelId >= 6);
+
+    const modal = document.getElementById('modal-complete');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  showGameOverModal(reason) {
+    this.hideAllModals();
+    const rEl = document.getElementById('gameover-reason');
+    if (rEl && reason) rEl.textContent = reason;
+    const modal = document.getElementById('modal-gameover');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  showVictoryModal(summary) {
+    this.hideAllModals();
+    const vicScore = document.getElementById('vic-score');
+    const vicLevels = document.getElementById('vic-levels');
+    const vicEnergy = document.getElementById('vic-energy');
+    const vicRating = document.getElementById('vic-rating');
+    const vicStars = document.getElementById('victory-stars');
+
+    if (vicScore) vicScore.textContent = summary.totalScore.toLocaleString();
+    if (vicLevels) vicLevels.textContent = `${summary.levelsCompleted} / 6`;
+    if (vicEnergy) vicEnergy.textContent = String(summary.totalEnergyUsed);
+    if (vicRating) vicRating.textContent = summary.rating;
+    if (vicStars) vicStars.textContent = '★'.repeat(summary.finalStars) + '☆'.repeat(3 - summary.finalStars);
+
+    const modal = document.getElementById('modal-victory');
+    if (modal) modal.classList.remove('hidden');
+  }
 }

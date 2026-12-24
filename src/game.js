@@ -10,6 +10,7 @@ import { ValveNetwork, FractureSystem } from './obstacles.js';
 import { SwitchSystem } from './switches.js';
 import { EMPSystem } from './emp.js';
 import { getLevelById } from './levels.js';
+import { calculateLevelScore, getOverallRating } from './scoring.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -60,6 +61,9 @@ export class Game {
     this.currentLevel = null;
     this.currentLevelId = 1;
     this.restartsInLevel = 0;
+    this.totalScore = 0;
+    this.totalEnergyUsed = 0;
+    this.onProgressCallback = null;
     this.loadLevel(1, false);
 
     this.boundLoop = (ts) => this.loop(ts);
@@ -257,10 +261,10 @@ export class Game {
   togglePause() {
     if (this.state === GAME_STATES.PLAYING) {
       this.setState(GAME_STATES.PAUSED);
-      if (this.ui) this.ui.showToast('PAUSED — press Esc or Resume to continue', 'info', 2500);
+      if (this.ui) this.ui.showPauseModal(true);
     } else if (this.state === GAME_STATES.PAUSED) {
       this.setState(GAME_STATES.PLAYING);
-      if (this.ui) this.ui.showToast('Resumed', 'info', 1000);
+      if (this.ui) this.ui.showPauseModal(false);
     }
     const pauseBtn = document.getElementById('btn-pause');
     if (pauseBtn) {
@@ -411,7 +415,9 @@ export class Game {
   triggerGameOver(message) {
     this.setState(GAME_STATES.GAME_OVER);
     this.renderer.triggerFlash('rgba(255, 79, 115, 0.35)', 0.45);
-    if (this.ui) this.ui.showToast(message, 'error', 3600);
+    if (this.ui) {
+      this.ui.showGameOverModal(message);
+    }
   }
 
   updateTutorialHint() {
@@ -461,18 +467,63 @@ export class Game {
   }
 
   onLevelCompleted() {
+    const scoreRes = calculateLevelScore({
+      regionsCompleted: this.territory.targets.length,
+      valvesActivated: this.valves.getActivatedCount(),
+      energyRemaining: this.energy,
+      maxEnergy: this.maxEnergy,
+      fractureHits: this.fractureHits,
+      restarts: this.restartsInLevel,
+    });
+
+    const energyUsed = Math.max(0, this.maxEnergy - this.energy);
+    this.totalEnergyUsed += energyUsed;
+    this.totalScore += scoreRes.total;
+
+    const scoreEl = document.getElementById('hud-score');
+    if (scoreEl) scoreEl.textContent = this.totalScore.toLocaleString();
+
+    const totalArea = this.territory.targets.reduce((sum, t) => sum + (t.completed ? t.targetArea : 0), 0);
+
+    if (typeof this.onProgressCallback === 'function') {
+      this.onProgressCallback({
+        levelId: this.currentLevelId,
+        score: scoreRes.total,
+        stars: scoreRes.stars,
+        energyUsed,
+      });
+    }
+
     if (this.currentLevel && this.currentLevel.id === 6 && this.currentLevel.coreNode) {
       this.setState(GAME_STATES.VICTORY);
       this.renderer.triggerFlash('rgba(52, 245, 181, 0.45)', 0.55);
       if (this.ui) {
-        this.ui.showToast('HELIOSTAT CORE STABILIZED!', 'success', 4000);
+        this.ui.showVictoryModal({
+          totalScore: this.totalScore,
+          levelsCompleted: 6,
+          totalEnergyUsed: this.totalEnergyUsed,
+          finalStars: scoreRes.stars,
+          rating: getOverallRating(scoreRes.stars * 6, 18),
+        });
       }
       return;
     }
+
     this.setState(GAME_STATES.LEVEL_COMPLETE);
     this.renderer.triggerFlash('rgba(52, 245, 181, 0.35)', 0.4);
     if (this.ui) {
-      this.ui.showToast(`LEVEL ${this.currentLevelId} COMPLETE!`, 'success', 3200);
+      this.ui.showLevelCompleteModal({
+        levelId: this.currentLevelId,
+        levelName: this.currentLevel.name,
+        stars: scoreRes.stars,
+        totalArea,
+        valvesActivated: this.valves.getActivatedCount(),
+        totalValves: this.valves.getTotalCount(),
+        energyRemaining: this.energy,
+        maxEnergy: this.maxEnergy,
+        fractureHits: this.fractureHits,
+        score: scoreRes.total,
+      });
     }
   }
 
@@ -640,8 +691,11 @@ export class Game {
 
   restartLevel() {
     this.restartsInLevel += 1;
+    if (this.ui) this.ui.hideAllModals();
     this.loadLevel(this.currentLevelId, true);
     this.setState(GAME_STATES.PLAYING);
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) pauseBtn.textContent = 'Pause (Esc)';
     if (this.ui) this.ui.showToast(`Level ${this.currentLevelId} restarted`, 'info', 1400);
   }
 
