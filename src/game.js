@@ -5,6 +5,7 @@ import { Renderer } from './renderer.js';
 import { GridEngine } from './grid.js';
 import { CollisionSystem } from './collision.js';
 import { PlayerWheel } from './player.js';
+import { BoundaryTracer } from './territory.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -34,6 +35,8 @@ export class Game {
     });
     this.collision = new CollisionSystem(this.grid);
     this.player = new PlayerWheel(1, 1);
+    this.tracer = new BoundaryTracer();
+    this.tracer.startAt(1, 1);
     this.inputLocked = false;
     this.lastMoveTime = 0;
 
@@ -97,6 +100,31 @@ export class Game {
     if (delta) {
       e.preventDefault();
       this.attemptMove(delta[0], delta[1]);
+      return;
+    }
+
+    if (e.code === 'Space') {
+      e.preventDefault();
+      this.toggleAnchor();
+    }
+  }
+
+  toggleAnchor() {
+    if (this.player.tracing) {
+      this.player.tracing = false;
+      this.tracer.clear();
+      if (this.ui) this.ui.showToast('Reposition Mode — move freely, press Space to trace', 'info', 1800);
+    } else {
+      this.player.tracing = true;
+      this.tracer.startAt(this.player.x, this.player.y);
+      if (this.ui) this.ui.showToast('Anchor dropped — trace a closed loop!', 'info', 1600);
+    }
+  }
+
+  clearTrace() {
+    if (this.player.tracing) {
+      this.tracer.startAt(this.player.x, this.player.y);
+      if (this.ui) this.ui.showToast('Active trace cleared', 'info', 1200);
     }
   }
 
@@ -115,14 +143,36 @@ export class Game {
       return false;
     }
 
+    if (this.player.tracing) {
+      const traceResult = this.tracer.stepTo(nx, ny);
+      if (traceResult.status === 'invalid') {
+        this.player.triggerInvalidFeedback();
+        if (this.ui) this.ui.showToast(traceResult.reason, 'error', 1400);
+        return false;
+      }
+      this.player.moveTo(nx, ny);
+      if (traceResult.status === 'closed') {
+        this.onLoopClosed(traceResult.loop);
+      }
+      return true;
+    }
+
     this.player.moveTo(nx, ny);
     return true;
+  }
+
+  onLoopClosed(loop) {
+    if (this.ui) this.ui.showToast(`Loop closed (${loop.length - 1} segments)`, 'success', 1600);
+    this.tracer.startAt(this.player.x, this.player.y);
   }
 
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
         this.grid.render(ctx, renderer);
+      }
+      if (this.tracer) {
+        this.tracer.render(ctx, renderer);
       }
       if (this.player) {
         this.player.render(ctx, renderer);
