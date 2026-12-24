@@ -66,6 +66,7 @@ export class Game {
     this.totalScore = 0;
     this.totalEnergyUsed = 0;
     this.onProgressCallback = null;
+    this.getTotalStarsCallback = null;
     this.loadLevel(1, false);
 
     this.boundLoop = (ts) => this.loop(ts);
@@ -209,8 +210,27 @@ export class Game {
   }
 
   handleKeyDown(e) {
-    if (this.state !== GAME_STATES.PLAYING) return;
     if (e.repeat) return;
+
+    // Allow Escape to resume while paused and R to restart from paused/game-over states
+    if (e.code === 'Escape' && (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED)) {
+      e.preventDefault();
+      this.togglePause();
+      return;
+    }
+
+    if (
+      e.code === 'KeyR' &&
+      (this.state === GAME_STATES.PLAYING ||
+        this.state === GAME_STATES.PAUSED ||
+        this.state === GAME_STATES.GAME_OVER)
+    ) {
+      e.preventDefault();
+      this.restartLevel();
+      return;
+    }
+
+    if (this.state !== GAME_STATES.PLAYING) return;
 
     const dirMap = {
       ArrowUp: [0, -1],
@@ -233,18 +253,6 @@ export class Game {
     if (e.code === 'KeyE') {
       e.preventDefault();
       this.interactNearbySwitch();
-      return;
-    }
-
-    if (e.code === 'KeyR') {
-      e.preventDefault();
-      this.restartLevel();
-      return;
-    }
-
-    if (e.code === 'Escape') {
-      e.preventDefault();
-      this.togglePause();
       return;
     }
 
@@ -542,13 +550,17 @@ export class Game {
       this.audio.playVictory();
       this.setState(GAME_STATES.VICTORY);
       this.renderer.triggerFlash('rgba(52, 245, 181, 0.45)', 0.55);
+      const totalStars =
+        typeof this.getTotalStarsCallback === 'function'
+          ? this.getTotalStarsCallback()
+          : scoreRes.stars;
       if (this.ui) {
         this.ui.showVictoryModal({
           totalScore: this.totalScore,
           levelsCompleted: 6,
           totalEnergyUsed: this.totalEnergyUsed,
           finalStars: scoreRes.stars,
-          rating: getOverallRating(scoreRes.stars * 6, 18),
+          rating: getOverallRating(totalStars, 18),
         });
       }
       return;

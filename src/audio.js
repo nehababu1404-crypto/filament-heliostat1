@@ -8,12 +8,20 @@ export class AudioEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
+    this.unlocked = false;
     this.ambientNodes = null;
     this.masterGain = null;
   }
 
+  unlock() {
+    this.unlocked = true;
+    if (this.enabled) {
+      this.ensureContext();
+    }
+  }
+
   ensureContext() {
-    if (!this.enabled) return null;
+    if (!this.enabled || !this.unlocked) return null;
     try {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -36,7 +44,7 @@ export class AudioEngine {
     this.enabled = Boolean(enabled);
     if (!this.enabled) {
       this.stopAmbient();
-    } else {
+    } else if (this.unlocked) {
       this.startAmbient();
     }
   }

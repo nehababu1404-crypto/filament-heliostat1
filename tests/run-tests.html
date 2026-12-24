@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Filament Heliostat — Automated Test Suite</title>
+  <style>
+    body { background: #061124; color: #edf6ff; font-family: monospace; padding: 2rem; }
+    h1 { color: #48e5ff; margin-bottom: 1rem; }
+    .summary { padding: 0.9rem 1.2rem; border-radius: 8px; margin-bottom: 1.2rem; font-size: 1.05rem; }
+    .pass { background: rgba(52, 245, 181, 0.14); border: 1px solid #34f5b5; color: #a7ffe0; }
+    .fail { background: rgba(255, 79, 115, 0.16); border: 1px solid #ff4f73; color: #ffc5d1; }
+    li { margin: 0.28rem 0; }
+  </style>
+</head>
+<body>
+  <h1>Filament Heliostat — Test Runner</h1>
+  <div id="summary" class="summary">Running tests...</div>
+  <ul id="results"></ul>
+  <script type="module">
+    import { runGridTests } from './grid.test.js';
+    import { runTerritoryTests } from './territory.test.js';
+    import { runCollisionTests } from './collision.test.js';
+    import { runLevelsTests } from './levels.test.js';
+
+    const resultsEl = document.getElementById('results');
+    const summaryEl = document.getElementById('summary');
+    let passed = 0;
+    let failed = 0;
+
+    function assert(condition, message) {
+      const li = document.createElement('li');
+      if (condition) {
+        passed++;
+        li.style.color = '#34f5b5';
+        li.textContent = `PASS: ${message}`;
+      } else {
+        failed++;
+        li.style.color = '#ff4f73';
+        li.textContent = `FAIL: ${message}`;
+      }
+      resultsEl.appendChild(li);
+    }
+
+    try {
+      runGridTests(assert);
+      runTerritoryTests(assert);
+      runCollisionTests(assert);
+      runLevelsTests(assert);
+    } catch (err) {
+      assert(false, `Unhandled exception: ${err.message}`);
+    }
+
+    summaryEl.textContent = `Passed: ${passed} | Failed: ${failed}`;
+    summaryEl.className = `summary ${failed === 0 ? 'pass' : 'fail'}`;
+    window.__TEST_RESULTS__ = { passed, failed };
+  </script>
+</body>
+</html>

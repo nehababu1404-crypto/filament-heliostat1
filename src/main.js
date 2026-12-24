@@ -39,13 +39,14 @@ export function initApp() {
     storage.recordLevelCompletion(payload);
     ui.renderLevelGrid(storage.data, LEVELS);
   };
+  game.getTotalStarsCallback = () => storage.getTotalStars();
 
   ui.renderLevelGrid(storage.data, LEVELS);
   ui.showScreen('menu');
   game.startLoop();
 
   ui.on('startGame', () => {
-    game.audio.ensureContext();
+    game.audio.unlock();
     if (storage.data.settings.sound) game.audio.startAmbient();
     const startId = Math.min(6, storage.data.unlockedLevel || 1);
     game.loadLevel(startId, false);
@@ -61,7 +62,7 @@ export function initApp() {
   });
 
   ui.on('selectLevel', (levelId) => {
-    game.audio.ensureContext();
+    game.audio.unlock();
     if (storage.data.settings.sound) game.audio.startAmbient();
     game.loadLevel(levelId, false);
     ui.showScreen('game');
@@ -123,6 +124,7 @@ export function initApp() {
   const soundBtn = document.getElementById('btn-sound-toggle');
   if (soundBtn) {
     soundBtn.addEventListener('click', () => {
+      game.audio.unlock();
       const next = !storage.data.settings.sound;
       const updated = storage.updateSettings({ sound: next });
       applySettings(updated);
