@@ -1,0 +1,92 @@
+:root {
+  --bg-deep: #040914;
+  --bg-navy: #071326;
+  --bg-panel: rgba(8, 22, 46, 0.84);
+  --bg-panel-solid: #091831;
+  --border-subtle: rgba(72, 185, 255, 0.22);
+  --border-bright: rgba(115, 232, 255, 0.58);
+  --cyan: #48e5ff;
+  --cyan-glow: rgba(72, 229, 255, 0.45);
+  --electric: #3a86ff;
+  --emerald: #34f5b5;
+  --purple: #9d6bff;
+  --amber: #ffbe4f;
+  --danger: #ff4f73;
+  --text-main: #edf6ff;
+  --text-muted: #8ab0d6;
+  --font-display: "Segoe UI", "Trebuchet MS", "Arial Black", sans-serif;
+  --font-body: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 25%, #0c2345 0%, var(--bg-navy) 45%, var(--bg-deep) 100%);
+  color: var(--text-main);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.app-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.boot-screen {
+  margin: auto;
+  text-align: center;
+  padding: 2rem;
+}
+
+.boot-emblem {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 1.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--cyan);
+  box-shadow: 0 0 24px var(--cyan-glow), inset 0 0 14px var(--cyan-glow);
+  animation: bootPulse 2s ease-in-out infinite;
+}
+
+.boot-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 4vw, 3rem);
+  letter-spacing: 0.18em;
+  color: var(--text-main);
+  text-shadow: 0 0 20px var(--cyan-glow);
+}
+
+.boot-subtitle {
+  margin-top: 0.65rem;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+}
+
+@keyframes bootPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
