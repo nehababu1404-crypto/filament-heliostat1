@@ -9,11 +9,211 @@
 </head>
 <body>
   <div id="app" class="app-shell">
-    <div id="boot-screen" class="boot-screen">
-      <div class="boot-emblem" aria-hidden="true"></div>
-      <h1 class="boot-title">FILAMENT HELIOSTAT</h1>
-      <p class="boot-subtitle">Cryogenic Planimeter Vault // Initializing...</p>
+    <!-- Atmospheric cryogenic vault backdrop -->
+    <div class="vault-bg" aria-hidden="true">
+      <div class="vault-grid-lines"></div>
+      <div class="vault-pipe vault-pipe-left"></div>
+      <div class="vault-pipe vault-pipe-right"></div>
+      <div class="vault-glow vault-glow-top"></div>
+      <div class="vault-glow vault-glow-bottom"></div>
+      <div id="frost-particles" class="frost-particles"></div>
     </div>
+
+    <!-- MAIN MENU SCREEN -->
+    <section id="screen-menu" class="screen screen-menu active" aria-label="Main Menu">
+      <div class="menu-card">
+        <div class="menu-badge">CRYOGENIC VAULT // SECTOR 09</div>
+        <div class="menu-logo-wrap">
+          <div class="heliostat-ring" aria-hidden="true">
+            <span class="ring-inner"></span>
+            <span class="ring-core"></span>
+          </div>
+          <h1 class="game-title">FILAMENT<br /><span>HELIOSTAT</span></h1>
+        </div>
+        <p class="menu-tagline">Trace cryogenic boundaries. Enclose exact planimeter arrays. Stabilize the vault core.</p>
+
+        <nav class="menu-nav" aria-label="Primary Navigation">
+          <button id="btn-start-game" class="btn btn-primary" type="button">Start Game</button>
+          <button id="btn-open-levels" class="btn btn-secondary" type="button">Level Selection</button>
+          <div class="menu-nav-row">
+            <button id="btn-open-help" class="btn btn-ghost" type="button">How to Play</button>
+            <button id="btn-open-settings" class="btn btn-ghost" type="button">Settings</button>
+            <button id="btn-open-credits" class="btn btn-ghost" type="button">Credits</button>
+          </div>
+        </nav>
+
+        <div class="menu-progress-strip">
+          <span id="menu-progress-summary">0 / 6 Vaults Stabilized</span>
+          <span class="dot-sep">•</span>
+          <span id="menu-stars-summary">0 / 18 Stars</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- LEVEL SELECTION SCREEN -->
+    <section id="screen-levels" class="screen screen-overlay" aria-label="Level Selection">
+      <div class="panel-card panel-wide">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">CRYOGENIC SECTOR MAP</p>
+            <h2>Select Vault Level</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-nav="menu" type="button">Back to Menu</button>
+        </header>
+        <div id="level-grid" class="level-grid"></div>
+      </div>
+    </section>
+
+    <!-- HOW TO PLAY MODAL -->
+    <section id="screen-help" class="screen screen-overlay" aria-label="How to Play">
+      <div class="panel-card panel-wide">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">OPERATOR MANUAL</p>
+            <h2>How to Play</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-nav="menu" type="button">Close</button>
+        </header>
+        <div class="help-grid">
+          <div class="help-item">
+            <h3>1. Move the Boundary Wheel</h3>
+            <p>Use <strong>Arrow Keys</strong> or <strong>WASD</strong> (or tap adjacent grid nodes / on-screen D-pad) to move along the cryogenic lattice.</p>
+          </div>
+          <div class="help-item">
+            <h3>2. Trace &amp; Enclose Territory</h3>
+            <p>Moving traces a glowing cyan filament. Return to your anchor node to close a loop. Our planimeter flood-fill calculates the exact cell area.</p>
+          </div>
+          <div class="help-item">
+            <h3>3. Activate Frost Valves</h3>
+            <p>Enclose the required valve nodes inside a territory matching the exact target area to lock the region and activate the valves.</p>
+          </div>
+          <div class="help-item">
+            <h3>4. Avoid Frost Fractures</h3>
+            <p>Cracked red-amber junctions are unstable frost fractures. Stepping on one drains energy and resets your active trace.</p>
+          </div>
+          <div class="help-item">
+            <h3>5. Switches &amp; EMP Lockdown</h3>
+            <p>Press <strong>E</strong> or <strong>Space</strong> near a switch to toggle connected barriers. Periodic EMP pulses lock your most recently used switch temporarily.</p>
+          </div>
+          <div class="help-item">
+            <h3>6. Anchor &amp; Controls</h3>
+            <p><strong>Space</strong> interacts with a nearby switch or toggles Anchor (Trace / Reposition). Step back onto the previous node to undo. <strong>R</strong> restarts, <strong>Esc</strong> pauses.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS SCREEN -->
+    <section id="screen-settings" class="screen screen-overlay" aria-label="Settings">
+      <div class="panel-card panel-narrow">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">SYSTEM PREFERENCES</p>
+            <h2>Settings</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-nav="menu" type="button">Close</button>
+        </header>
+        <div class="settings-list">
+          <label class="setting-row">
+            <span>Sound Effects &amp; Ambient Audio</span>
+            <input id="setting-sound" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Enhanced Glow &amp; Animations</span>
+            <input id="setting-animations" type="checkbox" checked />
+          </label>
+          <label class="setting-row">
+            <span>Show On-Screen Touch Controls</span>
+            <input id="setting-touch" type="checkbox" />
+          </label>
+          <div class="setting-divider"></div>
+          <div class="setting-danger-zone">
+            <p>Reset all saved level unlocks, scores, and star ratings.</p>
+            <button id="btn-reset-progress" class="btn btn-danger btn-sm" type="button">Reset Saved Progress</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CREDITS SCREEN -->
+    <section id="screen-credits" class="screen screen-overlay" aria-label="Credits">
+      <div class="panel-card panel-narrow">
+        <header class="panel-header">
+          <div>
+            <p class="eyebrow">TRANSMISSION LOG</p>
+            <h2>Credits</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-nav="menu" type="button">Close</button>
+        </header>
+        <div class="credits-body">
+          <p class="credits-title">FILAMENT HELIOSTAT</p>
+          <p>A 2D cryogenic territory-enclosure strategy puzzle crafted with HTML5 Canvas, modular ES JavaScript, CSS3, Web Audio API synthesis, and LocalStorage persistence.</p>
+          <div class="credits-meta">
+            <div><span>Design &amp; Engineering</span><strong>Filament Heliostat Studio</strong></div>
+            <div><span>Audio Engine</span><strong>Web Audio Procedural Synth</strong></div>
+            <div><span>Area Calculation</span><strong>Exact BFS Flood-Fill Planimeter</strong></div>
+            <div><span>Version</span><strong>v1.0.0</strong></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN PLACEHOLDER (expanded in Commit 03+) -->
+    <section id="screen-game" class="screen screen-game" aria-label="Game Arena">
+      <header class="hud-top">
+        <div class="hud-brand">
+          <span class="hud-title">FILAMENT HELIOSTAT</span>
+          <span id="hud-level-badge" class="hud-level-badge">L1 · Frost Ignition</span>
+        </div>
+        <div class="hud-stats">
+          <div class="hud-chip">
+            <span class="chip-label">SCORE</span>
+            <strong id="hud-score">0</strong>
+          </div>
+          <div class="hud-chip hud-chip-energy">
+            <span class="chip-label">ENERGY</span>
+            <strong id="hud-energy">28</strong>
+          </div>
+        </div>
+      </header>
+      <main class="game-layout">
+        <div id="canvas-stage" class="canvas-stage">
+          <canvas id="game-canvas" aria-label="Filament Heliostat Puzzle Grid"></canvas>
+          <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+        </div>
+        <aside class="side-panel" aria-label="Puzzle Status">
+          <div class="side-card">
+            <span class="side-label">OBJECTIVE</span>
+            <p id="side-objective" class="side-text">Enclose 9 cells and activate 1 valve.</p>
+          </div>
+          <div class="side-card side-metrics">
+            <div class="metric-row"><span>Target Area</span><strong id="side-target-area">9 cells</strong></div>
+            <div class="metric-row"><span>Active / Last Area</span><strong id="side-current-area">0 cells</strong></div>
+            <div class="metric-row"><span>Valves</span><strong id="side-valves">0 / 1</strong></div>
+            <div class="metric-row"><span>Mode</span><strong id="side-mode">Tracing</strong></div>
+          </div>
+          <div id="side-emp-card" class="side-card emp-card hidden">
+            <div class="emp-header">
+              <span class="side-label">EMP PULSE</span>
+              <strong id="side-emp-timer">--</strong>
+            </div>
+            <div class="emp-bar"><div id="side-emp-fill" class="emp-fill"></div></div>
+            <p id="side-emp-status" class="emp-status">Nominal</p>
+          </div>
+          <div id="side-instructions" class="side-card">
+            <span class="side-label">DIRECTIVE</span>
+            <p id="side-hint-text" class="side-text side-hint">Move with Arrow keys or WASD to trace a closed boundary.</p>
+          </div>
+        </aside>
+      </main>
+      <footer class="hud-bottom">
+        <button id="btn-restart" class="btn btn-ghost btn-sm" type="button">Restart (R)</button>
+        <button id="btn-clear-trace" class="btn btn-ghost btn-sm" type="button">Clear Trace</button>
+        <button id="btn-pause" class="btn btn-ghost btn-sm" type="button">Pause (Esc)</button>
+        <button id="btn-sound-toggle" class="btn btn-ghost btn-sm" type="button">Sound: ON</button>
+        <button id="btn-main-menu" class="btn btn-ghost btn-sm" type="button">Main Menu</button>
+      </footer>
+    </section>
   </div>
   <script type="module" src="src/main.js"></script>
 </body>
