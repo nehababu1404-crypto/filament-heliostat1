@@ -11,6 +11,7 @@ import { SwitchSystem } from './switches.js';
 import { EMPSystem } from './emp.js';
 import { getLevelById } from './levels.js';
 import { calculateLevelScore, getOverallRating } from './scoring.js';
+import { AudioEngine } from './audio.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -27,6 +28,7 @@ export class Game {
     this.canvas = canvas;
     this.ui = ui;
     this.renderer = new Renderer(canvas);
+    this.audio = new AudioEngine();
     this.state = GAME_STATES.MENU;
     this.rafId = null;
     this.lastFrameTime = 0;
@@ -120,17 +122,20 @@ export class Game {
   handleEmpEvents(events) {
     for (const ev of events) {
       if (ev.type === 'warning') {
+        this.audio.playEmpWarning();
         const msg = ev.switchId
           ? `EMP WARNING! ${ev.switchId} will lock soon.`
           : 'EMP WARNING! Pulse incoming.';
         if (this.ui) this.ui.showToast(msg, 'warning', 2000);
       } else if (ev.type === 'pulse') {
+        this.audio.playEmpPulse();
         this.renderer.triggerFlash('rgba(157, 107, 255, 0.35)', 0.45);
         const msg = ev.switchId
           ? `EMP PULSE! Switch ${ev.switchId} locked for ${ev.duration}s.`
           : 'EMP PULSE! No switch engaged.';
         if (this.ui) this.ui.showToast(msg, 'warning', 2400);
       } else if (ev.type === 'unlock') {
+        this.audio.playSwitch(true);
         if (this.ui) this.ui.showToast(`Switch ${ev.switchId} restored!`, 'success', 1600);
       }
     }
@@ -240,10 +245,12 @@ export class Game {
     if (!this.switches || this.state !== GAME_STATES.PLAYING) return false;
     const res = this.switches.toggleSwitch(switchId);
     if (!res.ok) {
+      this.audio.playInvalid();
       this.player.triggerInvalidFeedback();
       if (this.ui) this.ui.showToast(res.reason, res.locked ? 'warning' : 'error', 1800);
       return false;
     }
+    this.audio.playSwitch(res.switchObj.active);
     this.consumeEnergy(1);
     const sp = this.renderer.vertexToScreen(res.switchObj.x, res.switchObj.y);
     this.renderer.spawnBurst(sp.x, sp.y, res.switchObj.active ? '#34f5b5' : '#ffbe4f', 12);
@@ -303,6 +310,7 @@ export class Game {
     const ny = this.player.y + dy;
     const check = this.collision.validateMove(this.player.x, this.player.y, nx, ny);
     if (!check.valid) {
+      this.audio.playInvalid();
       this.player.triggerInvalidFeedback();
       let msg = check.reason || 'Invalid move';
       if (this.switches) {
@@ -318,6 +326,7 @@ export class Game {
     }
 
     if (check.isFracture) {
+      this.audio.playFracture();
       this.fractures.triggerAt(nx, ny);
       this.fractureHits += 1;
       this.energy = Math.max(0, this.energy - this.fracturePenaltyCost);
@@ -344,12 +353,16 @@ export class Game {
     if (this.player.tracing) {
       const traceResult = this.tracer.stepTo(nx, ny);
       if (traceResult.status === 'invalid') {
+        this.audio.playInvalid();
         this.player.triggerInvalidFeedback();
         if (this.ui) this.ui.showToast(traceResult.reason, 'error', 1400);
         return false;
       }
       this.player.moveTo(nx, ny);
-      if (traceResult.status !== 'undone') {
+      if (traceResult.status === 'undone') {
+        this.audio.playUndo();
+      } else {
+        this.audio.playMove();
         this.consumeEnergy(1);
       }
       this.updateTutorialHint();
@@ -363,6 +376,7 @@ export class Game {
     }
 
     this.player.moveTo(nx, ny);
+    this.audio.playMove();
     this.consumeEnergy(1);
     this.checkCoreNodeState();
     this.checkEnergyDepletion();
@@ -437,7 +451,9 @@ export class Game {
     const matchingValves = this.valves ? this.valves.getValvesInCells(enclosed.cellKeys) : [];
     const evalRes = this.territory.evaluateLoop(loop, this.grid, matchingValves.length);
     if (evalRes.ok) {
+      this.audio.playTerritoryComplete();
       const activated = this.valves ? this.valves.activateInCells(evalRes.cellKeys) : [];
+      if (activated.length > 0) this.audio.playValveActivate();
       for (const v of activated) {
         const vp = this.renderer.cellCenterToScreen(v.cx, v.cy);
         this.renderer.spawnBurst(vp.x, vp.y, '#34f5b5', 16);
@@ -495,6 +511,7 @@ export class Game {
     }
 
     if (this.currentLevel && this.currentLevel.id === 6 && this.currentLevel.coreNode) {
+      this.audio.playVictory();
       this.setState(GAME_STATES.VICTORY);
       this.renderer.triggerFlash('rgba(52, 245, 181, 0.45)', 0.55);
       if (this.ui) {
@@ -509,6 +526,7 @@ export class Game {
       return;
     }
 
+    this.audio.playLevelComplete();
     this.setState(GAME_STATES.LEVEL_COMPLETE);
     this.renderer.triggerFlash('rgba(52, 245, 181, 0.35)', 0.4);
     if (this.ui) {
@@ -685,6 +703,7 @@ export class Game {
     this.fractureHits = 0;
     if (!isRestart) this.restartsInLevel = 0;
 
+    this.renderer.triggerLevelTransition();
     this.syncAllHud();
     return true;
   }

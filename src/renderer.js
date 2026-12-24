@@ -36,6 +36,12 @@ export class Renderer {
 
     this.particles = [];
     this.screenFlash = { color: null, alpha: 0 };
+    this.transitionAlpha = 0;
+  }
+
+  triggerLevelTransition() {
+    if (!this.animationsEnabled) return;
+    this.transitionAlpha = 0.85;
   }
 
   setAnimationsEnabled(enabled) {
@@ -142,6 +148,9 @@ export class Renderer {
     }
     if (this.screenFlash.alpha > 0) {
       this.screenFlash.alpha = Math.max(0, this.screenFlash.alpha - dt * 1.4);
+    }
+    if (this.transitionAlpha > 0) {
+      this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.1);
     }
   }
 
@@ -261,6 +270,13 @@ export class Renderer {
     }
     this.renderParticles();
     this.renderFlash();
+    if (this.transitionAlpha > 0.01) {
+      this.ctx.save();
+      this.ctx.globalAlpha = this.transitionAlpha;
+      this.ctx.fillStyle = '#040914';
+      this.ctx.fillRect(0, 0, this.width, this.height);
+      this.ctx.restore();
+    }
   }
 
   roundRect(ctx, x, y, w, h, r) {

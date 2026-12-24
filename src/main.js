@@ -87,6 +87,15 @@ export function initApp() {
   bindBtn('btn-victory-levels', goToLevels);
   bindBtn('btn-victory-menu', goToMenu);
 
+  const soundBtn = document.getElementById('btn-sound-toggle');
+  if (soundBtn) {
+    soundBtn.addEventListener('click', () => {
+      const next = !game.audio.enabled;
+      game.audio.setEnabled(next);
+      soundBtn.textContent = `Sound: ${next ? 'ON' : 'OFF'}`;
+    });
+  }
+
   return { title: GAME_TITLE, version: GAME_VERSION, ui, game };
 }
 
