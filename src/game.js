@@ -9,6 +9,7 @@ import { BoundaryTracer, TerritoryManager, computeEnclosedTerritory } from './te
 import { ValveNetwork, FractureSystem } from './obstacles.js';
 import { SwitchSystem } from './switches.js';
 import { EMPSystem } from './emp.js';
+import { getLevelById } from './levels.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -55,6 +56,11 @@ export class Game {
     this.maxEnergy = 28;
     this.inputLocked = false;
     this.lastMoveTime = 0;
+
+    this.currentLevel = null;
+    this.currentLevelId = 1;
+    this.restartsInLevel = 0;
+    this.loadLevel(1, false);
 
     this.boundLoop = (ts) => this.loop(ts);
     this.boundKeyDown = (e) => this.handleKeyDown(e);
@@ -357,6 +363,61 @@ export class Game {
         this.emp.renderOverlay(ctx, renderer);
       }
     }, this.grid.width, this.grid.height);
+  }
+
+  loadLevel(levelId, isRestart = false) {
+    const level = getLevelById(levelId);
+    if (!level) return false;
+
+    this.currentLevel = level;
+    this.currentLevelId = level.id;
+    this.gridWidth = level.gridSize;
+    this.gridHeight = level.gridSize;
+
+    this.grid = new GridEngine(level.gridSize, level.gridSize, {
+      blockedCells: level.blockedCells,
+      staticBarriers: level.staticBarriers,
+    });
+    this.collision.setGrid(this.grid);
+    this.switches.reset(level.switches, level.barriers);
+    this.valves.reset(level.valves);
+    this.fractures.reset(level.fractures);
+    this.territory.reset(level.targets);
+    this.emp.configure(level.emp);
+
+    this.player.reset(level.start.x, level.start.y, true);
+    this.tracer.startAt(level.start.x, level.start.y);
+
+    this.maxEnergy = level.energy;
+    this.energy = level.energy;
+    this.fracturePenaltyCost = level.fracturePenalty ?? 5;
+    this.fractureHits = 0;
+    if (!isRestart) this.restartsInLevel = 0;
+
+    this.syncAllHud();
+    return true;
+  }
+
+  restartLevel() {
+    this.restartsInLevel += 1;
+    this.loadLevel(this.currentLevelId, true);
+    this.setState(GAME_STATES.PLAYING);
+    if (this.ui) this.ui.showToast(`Level ${this.currentLevelId} restarted`, 'info', 1400);
+  }
+
+  syncAllHud() {
+    const lvl = this.currentLevel;
+    const badge = document.getElementById('hud-level-badge');
+    const objEl = document.getElementById('side-objective');
+    const hintEl = document.getElementById('side-hint-text');
+    const modeEl = document.getElementById('side-mode');
+    if (badge && lvl) badge.textContent = `L${lvl.id} · ${lvl.name}`;
+    if (objEl && lvl) objEl.textContent = lvl.objectiveText;
+    if (hintEl && lvl) hintEl.textContent = lvl.hint;
+    if (modeEl && this.player) modeEl.textContent = this.player.tracing ? 'Tracing' : 'Reposition';
+    this.syncHudEnergy();
+    this.syncHudArea();
+    this.syncHudEmp();
   }
 
   setState(nextState) {
