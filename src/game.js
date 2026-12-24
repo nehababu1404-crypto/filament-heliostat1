@@ -6,7 +6,7 @@ import { GridEngine } from './grid.js';
 import { CollisionSystem } from './collision.js';
 import { PlayerWheel } from './player.js';
 import { BoundaryTracer, TerritoryManager, computeEnclosedTerritory } from './territory.js';
-import { ValveNetwork } from './obstacles.js';
+import { ValveNetwork, FractureSystem } from './obstacles.js';
 import { SwitchSystem } from './switches.js';
 
 export const GAME_STATES = {
@@ -45,6 +45,12 @@ export class Game {
     this.tracer.startAt(1, 1);
     this.territory = new TerritoryManager([{ id: 'A', label: 'Primary Core', targetArea: 9, requiredValves: 1 }]);
     this.valves = new ValveNetwork([{ id: 'V1', cx: 2, cy: 2 }]);
+    this.fractures = new FractureSystem([]);
+    this.collision.setFractureCheck((x, y) => this.fractures.isFracture(x, y));
+    this.fracturePenaltyCost = 5;
+    this.fractureHits = 0;
+    this.energy = 28;
+    this.maxEnergy = 28;
     this.inputLocked = false;
     this.lastMoveTime = 0;
 
@@ -89,6 +95,7 @@ export class Game {
       if (this.territory) this.territory.update(dt);
       if (this.valves) this.valves.update(dt);
       if (this.switches) this.switches.update(dt);
+      if (this.fractures) this.fractures.update(dt);
     }
   }
 
@@ -195,6 +202,24 @@ export class Game {
       return false;
     }
 
+    if (check.isFracture) {
+      this.fractures.triggerAt(nx, ny);
+      this.fractureHits += 1;
+      this.energy = Math.max(0, this.energy - this.fracturePenaltyCost);
+      this.player.triggerInvalidFeedback();
+      this.renderer.triggerFlash('rgba(255, 79, 115, 0.35)', 0.5);
+      const fp = this.renderer.vertexToScreen(nx, ny);
+      this.renderer.spawnBurst(fp.x, fp.y, '#ff4f73', 18);
+      if (this.player.tracing) {
+        this.tracer.startAt(this.player.x, this.player.y);
+      }
+      if (this.ui) {
+        this.ui.showToast(`FRACTURE HAZARD! -${this.fracturePenaltyCost} energy & trace reset`, 'error', 2200);
+      }
+      this.syncHudEnergy();
+      return false;
+    }
+
     if (this.player.tracing) {
       const traceResult = this.tracer.stepTo(nx, ny);
       if (traceResult.status === 'invalid') {
@@ -256,6 +281,13 @@ export class Game {
     }
   }
 
+  syncHudEnergy() {
+    const el = document.getElementById('hud-energy');
+    if (el) {
+      el.textContent = String(this.energy);
+    }
+  }
+
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
@@ -266,6 +298,9 @@ export class Game {
       }
       if (this.valves) {
         this.valves.render(ctx, renderer);
+      }
+      if (this.fractures) {
+        this.fractures.render(ctx, renderer);
       }
       if (this.switches) {
         this.switches.render(ctx, renderer);

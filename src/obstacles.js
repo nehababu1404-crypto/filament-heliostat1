@@ -2,7 +2,7 @@
  * Cryogenic Obstacles & Planimeter Nodes for Filament Heliostat.
  * Commit 08: Frost-Valve Planimeter Arrays.
  */
-import { cellKey } from './grid.js';
+import { cellKey, vertexKey } from './grid.js';
 
 export class ValveNetwork {
   constructor(valves = []) {
@@ -142,5 +142,96 @@ export class ValveNetwork {
       else ctx.lineTo(hx, hy);
     }
     ctx.closePath();
+  }
+}
+
+/**
+ * Brittle Frost Fracture hazard junctions on the grid lattice.
+ * Entering a fracture triggers an energy penalty and resets the current trace.
+ */
+export class FractureSystem {
+  constructor(fractures = []) {
+    this.reset(fractures);
+  }
+
+  reset(fractures = []) {
+    this.fractures = fractures.map((f) => ({ x: f.x, y: f.y, flash: 0 }));
+    this.fractureSet = new Set(this.fractures.map((f) => vertexKey(f.x, f.y)));
+    this.time = 0;
+  }
+
+  isFracture(x, y) {
+    return this.fractureSet.has(vertexKey(x, y));
+  }
+
+  triggerAt(x, y) {
+    const f = this.fractures.find((item) => item.x === x && item.y === y);
+    if (f) f.flash = 1.0;
+  }
+
+  update(dt) {
+    this.time += dt;
+    for (const f of this.fractures) {
+      if (f.flash > 0) {
+        f.flash = Math.max(0, f.flash - dt * 1.8);
+      }
+    }
+  }
+
+  render(ctx, renderer) {
+    const r = Math.max(9, Math.min(16, renderer.layout.cellSize * 0.23));
+    const warnPulse = 0.55 + Math.sin(this.time * 4.2) * 0.3;
+
+    for (const f of this.fractures) {
+      const p = renderer.vertexToScreen(f.x, f.y);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+
+      // Danger glow ring
+      const glowR = r * (1.5 + f.flash * 0.9);
+      const glow = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, glowR);
+      glow.addColorStop(0, `rgba(255, 79, 115, ${0.42 + f.flash * 0.45})`);
+      glow.addColorStop(1, 'rgba(255, 79, 115, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Pulsing outer warning halo
+      ctx.strokeStyle = `rgba(255, 110, 140, ${warnPulse * 0.7})`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Jagged cracked-ice rays
+      ctx.strokeStyle = f.flash > 0.1 ? '#fff0f3' : '#ff5f82';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      const rays = 6;
+      for (let i = 0; i < rays; i++) {
+        const a = (Math.PI * 2 * i) / rays + 0.25;
+        const midX = Math.cos(a + 0.18) * (r * 0.55);
+        const midY = Math.sin(a + 0.18) * (r * 0.55);
+        const endX = Math.cos(a) * (r * 1.05);
+        const endY = Math.sin(a) * (r * 1.05);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(midX, midY);
+        ctx.lineTo(endX, endY);
+        ctx.stroke();
+      }
+
+      // Dark unstable core
+      ctx.fillStyle = '#330b19';
+      ctx.strokeStyle = '#ff9bb0';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
   }
 }
