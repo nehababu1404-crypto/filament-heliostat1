@@ -8,6 +8,7 @@ import { PlayerWheel } from './player.js';
 import { BoundaryTracer, TerritoryManager, computeEnclosedTerritory } from './territory.js';
 import { ValveNetwork, FractureSystem } from './obstacles.js';
 import { SwitchSystem } from './switches.js';
+import { EMPSystem } from './emp.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -47,6 +48,7 @@ export class Game {
     this.valves = new ValveNetwork([{ id: 'V1', cx: 2, cy: 2 }]);
     this.fractures = new FractureSystem([]);
     this.collision.setFractureCheck((x, y) => this.fractures.isFracture(x, y));
+    this.emp = new EMPSystem(null);
     this.fracturePenaltyCost = 5;
     this.fractureHits = 0;
     this.energy = 28;
@@ -96,7 +98,47 @@ export class Game {
       if (this.valves) this.valves.update(dt);
       if (this.switches) this.switches.update(dt);
       if (this.fractures) this.fractures.update(dt);
+      if (this.emp && this.emp.enabled) {
+        const events = this.emp.update(dt, this.switches);
+        this.handleEmpEvents(events);
+        this.syncHudEmp();
+      }
     }
+  }
+
+  handleEmpEvents(events) {
+    for (const ev of events) {
+      if (ev.type === 'warning') {
+        const msg = ev.switchId
+          ? `EMP WARNING! ${ev.switchId} will lock soon.`
+          : 'EMP WARNING! Pulse incoming.';
+        if (this.ui) this.ui.showToast(msg, 'warning', 2000);
+      } else if (ev.type === 'pulse') {
+        this.renderer.triggerFlash('rgba(157, 107, 255, 0.35)', 0.45);
+        const msg = ev.switchId
+          ? `EMP PULSE! Switch ${ev.switchId} locked for ${ev.duration}s.`
+          : 'EMP PULSE! No switch engaged.';
+        if (this.ui) this.ui.showToast(msg, 'warning', 2400);
+      } else if (ev.type === 'unlock') {
+        if (this.ui) this.ui.showToast(`Switch ${ev.switchId} restored!`, 'success', 1600);
+      }
+    }
+  }
+
+  syncHudEmp() {
+    const card = document.getElementById('side-emp-card');
+    if (!card || !this.emp) return;
+    const snap = this.emp.getHudSnapshot();
+    card.classList.toggle('hidden', !snap.enabled);
+    if (!snap.enabled) return;
+    card.classList.toggle('warning', snap.mode === 'warning');
+    card.classList.toggle('locked', snap.mode === 'locked');
+    const timerEl = document.getElementById('side-emp-timer');
+    const fillEl = document.getElementById('side-emp-fill');
+    const statusEl = document.getElementById('side-emp-status');
+    if (timerEl) timerEl.textContent = snap.text;
+    if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, snap.progress))}%`;
+    if (statusEl) statusEl.textContent = snap.status;
   }
 
   handleKeyDown(e) {
@@ -310,6 +352,9 @@ export class Game {
       }
       if (this.player) {
         this.player.render(ctx, renderer);
+      }
+      if (this.emp) {
+        this.emp.renderOverlay(ctx, renderer);
       }
     }, this.grid.width, this.grid.height);
   }
