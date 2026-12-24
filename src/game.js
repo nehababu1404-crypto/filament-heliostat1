@@ -7,6 +7,7 @@ import { CollisionSystem } from './collision.js';
 import { PlayerWheel } from './player.js';
 import { BoundaryTracer, TerritoryManager, computeEnclosedTerritory } from './territory.js';
 import { ValveNetwork } from './obstacles.js';
+import { SwitchSystem } from './switches.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -35,6 +36,10 @@ export class Game {
       ],
     });
     this.collision = new CollisionSystem(this.grid);
+    this.switches = new SwitchSystem([], []);
+    this.collision.setDynamicBarrierCheck((ax, ay, bx, by) =>
+      this.switches.isBarrierEdgeBlocked(ax, ay, bx, by)
+    );
     this.player = new PlayerWheel(1, 1);
     this.tracer = new BoundaryTracer();
     this.tracer.startAt(1, 1);
@@ -83,6 +88,7 @@ export class Game {
       if (this.player) this.player.update(dt);
       if (this.territory) this.territory.update(dt);
       if (this.valves) this.valves.update(dt);
+      if (this.switches) this.switches.update(dt);
     }
   }
 
@@ -108,10 +114,51 @@ export class Game {
       return;
     }
 
+    if (e.code === 'KeyE') {
+      e.preventDefault();
+      this.interactNearbySwitch();
+      return;
+    }
+
     if (e.code === 'Space') {
       e.preventDefault();
-      this.toggleAnchor();
+      const sw = this.switches ? this.switches.findNearbySwitch(this.player.x, this.player.y, 0) : null;
+      if (sw) {
+        this.interactSwitch(sw.id);
+      } else {
+        this.toggleAnchor();
+      }
     }
+  }
+
+  interactNearbySwitch() {
+    if (!this.switches || this.state !== GAME_STATES.PLAYING) return false;
+    const sw = this.switches.findNearbySwitch(this.player.x, this.player.y, 1);
+    if (!sw) {
+      if (this.ui) this.ui.showToast('Move next to a switch to toggle it.', 'info', 1400);
+      return false;
+    }
+    return this.interactSwitch(sw.id);
+  }
+
+  interactSwitch(switchId) {
+    if (!this.switches || this.state !== GAME_STATES.PLAYING) return false;
+    const res = this.switches.toggleSwitch(switchId);
+    if (!res.ok) {
+      this.player.triggerInvalidFeedback();
+      if (this.ui) this.ui.showToast(res.reason, res.locked ? 'warning' : 'error', 1800);
+      return false;
+    }
+    const sp = this.renderer.vertexToScreen(res.switchObj.x, res.switchObj.y);
+    this.renderer.spawnBurst(sp.x, sp.y, res.switchObj.active ? '#34f5b5' : '#ffbe4f', 12);
+    if (this.ui) {
+      this.ui.showToast(
+        `Switch ${res.switchObj.id} ${res.switchObj.active ? 'ENGAGED — barrier opened' : 'RESET — barrier closed'}`,
+        'info',
+        1600
+      );
+    }
+    return true;
   }
 
   toggleAnchor() {
@@ -219,6 +266,9 @@ export class Game {
       }
       if (this.valves) {
         this.valves.render(ctx, renderer);
+      }
+      if (this.switches) {
+        this.switches.render(ctx, renderer);
       }
       if (this.tracer) {
         this.tracer.render(ctx, renderer);
