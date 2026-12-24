@@ -352,6 +352,7 @@ export class Game {
       if (traceResult.status === 'closed') {
         this.onLoopClosed(traceResult.loop);
       } else {
+        this.checkCoreNodeState();
         this.checkEnergyDepletion();
       }
       return true;
@@ -359,6 +360,7 @@ export class Game {
 
     this.player.moveTo(nx, ny);
     this.consumeEnergy(1);
+    this.checkCoreNodeState();
     this.checkEnergyDepletion();
     return true;
   }
@@ -377,7 +379,33 @@ export class Game {
   isLevelObjectiveComplete() {
     const regionsDone = this.territory.allCompleted();
     const valvesDone = this.valves.allActivated();
-    return regionsDone && valvesDone;
+    if (!regionsDone || !valvesDone) return false;
+    if (this.currentLevel && this.currentLevel.coreNode) {
+      return this.coreReached;
+    }
+    return true;
+  }
+
+  checkCoreNodeState() {
+    const core = this.currentLevel?.coreNode;
+    if (!core) return;
+    const ready = this.territory.allCompleted() && this.valves.allActivated();
+    if (ready && !this.coreUnlocked) {
+      this.coreUnlocked = true;
+      this.player.tracing = false;
+      this.tracer.clear();
+      const cp = this.renderer.vertexToScreen(core.x, core.y);
+      this.renderer.spawnBurst(cp.x, cp.y, '#ffbe4f', 26);
+      if (this.ui) {
+        this.ui.showToast('HELIOSTAT CORE UNLOCKED! Move to the glowing Core (6,6)!', 'success', 3200);
+      }
+      const modeEl = document.getElementById('side-mode');
+      if (modeEl) modeEl.textContent = 'Reach Core';
+    }
+    if (this.coreUnlocked && this.player.x === core.x && this.player.y === core.y) {
+      this.coreReached = true;
+      this.onLevelCompleted();
+    }
   }
 
   triggerGameOver(message) {
@@ -419,6 +447,7 @@ export class Game {
       this.renderer.spawnBurst(p.x, p.y, '#48e5ff', 18);
       this.syncHudArea();
       this.tracer.startAt(this.player.x, this.player.y);
+      this.checkCoreNodeState();
       if (this.isLevelObjectiveComplete()) {
         this.onLevelCompleted();
       }
@@ -432,6 +461,14 @@ export class Game {
   }
 
   onLevelCompleted() {
+    if (this.currentLevel && this.currentLevel.id === 6 && this.currentLevel.coreNode) {
+      this.setState(GAME_STATES.VICTORY);
+      this.renderer.triggerFlash('rgba(52, 245, 181, 0.45)', 0.55);
+      if (this.ui) {
+        this.ui.showToast('HELIOSTAT CORE STABILIZED!', 'success', 4000);
+      }
+      return;
+    }
     this.setState(GAME_STATES.LEVEL_COMPLETE);
     this.renderer.triggerFlash('rgba(52, 245, 181, 0.35)', 0.4);
     if (this.ui) {
@@ -485,6 +522,56 @@ export class Game {
     ctx.restore();
   }
 
+  renderCoreNode(ctx, renderer) {
+    const core = this.currentLevel?.coreNode;
+    if (!core) return;
+    const p = renderer.vertexToScreen(core.x, core.y);
+    const r = Math.max(12, Math.min(22, renderer.layout.cellSize * 0.34));
+    const pulse = 1 + Math.sin(renderer.time * (this.coreUnlocked ? 6 : 2.2)) * 0.14;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+
+    if (this.coreUnlocked) {
+      const glow = ctx.createRadialGradient(0, 0, r * 0.2, 0, 0, r * 2.8);
+      glow.addColorStop(0, 'rgba(255, 224, 130, 0.78)');
+      glow.addColorStop(0.5, 'rgba(52, 245, 181, 0.35)');
+      glow.addColorStop(1, 'rgba(52, 245, 181, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.rotate(renderer.time * (this.coreUnlocked ? 1.8 : 0.45));
+    ctx.strokeStyle = this.coreUnlocked ? '#ffdf7e' : 'rgba(130, 175, 225, 0.5)';
+    ctx.fillStyle = this.coreUnlocked ? '#2b2408' : '#0f2038';
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (Math.PI / 4) * i;
+      const rad = i % 2 === 0 ? r * pulse : r * 0.65 * pulse;
+      if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = this.coreUnlocked ? '#ffffff' : '#6f99c7';
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.font = `700 ${Math.max(9, Math.floor(renderer.layout.cellSize * 0.18))}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = this.coreUnlocked ? '#ffe596' : '#8cb1d8';
+    ctx.fillText(this.coreUnlocked ? 'CORE READY' : 'CORE SEALED', p.x, p.y - r - 8);
+    ctx.restore();
+  }
+
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
@@ -503,6 +590,7 @@ export class Game {
       if (this.switches) {
         this.switches.render(ctx, renderer);
       }
+      this.renderCoreNode(ctx, renderer);
       if (this.tracer) {
         this.tracer.render(ctx, renderer);
       }
@@ -537,6 +625,8 @@ export class Game {
 
     this.player.reset(level.start.x, level.start.y, true);
     this.tracer.startAt(level.start.x, level.start.y);
+    this.coreUnlocked = false;
+    this.coreReached = false;
 
     this.maxEnergy = level.energy;
     this.energy = level.energy;
