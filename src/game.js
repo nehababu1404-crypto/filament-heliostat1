@@ -5,7 +5,7 @@ import { Renderer } from './renderer.js';
 import { GridEngine } from './grid.js';
 import { CollisionSystem } from './collision.js';
 import { PlayerWheel } from './player.js';
-import { BoundaryTracer } from './territory.js';
+import { BoundaryTracer, TerritoryManager } from './territory.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -37,6 +37,7 @@ export class Game {
     this.player = new PlayerWheel(1, 1);
     this.tracer = new BoundaryTracer();
     this.tracer.startAt(1, 1);
+    this.territory = new TerritoryManager([{ id: 'A', label: 'Primary Core', targetArea: 9, requiredValves: 0 }]);
     this.inputLocked = false;
     this.lastMoveTime = 0;
 
@@ -76,8 +77,9 @@ export class Game {
 
   update(dt) {
     this.renderer.updateEffects(dt);
-    if (this.state === GAME_STATES.PLAYING && this.player) {
-      this.player.update(dt);
+    if (this.state === GAME_STATES.PLAYING) {
+      if (this.player) this.player.update(dt);
+      if (this.territory) this.territory.update(dt);
     }
   }
 
@@ -162,14 +164,40 @@ export class Game {
   }
 
   onLoopClosed(loop) {
-    if (this.ui) this.ui.showToast(`Loop closed (${loop.length - 1} segments)`, 'success', 1600);
+    const evalRes = this.territory.evaluateLoop(loop, this.grid, 0);
+    if (evalRes.ok) {
+      if (this.ui) {
+        this.ui.showToast(`Territory locked: ${evalRes.area} cells!`, 'success', 2000);
+      }
+      const p = this.renderer.vertexToScreen(this.player.x, this.player.y);
+      this.renderer.spawnBurst(p.x, p.y, '#34f5b5', 18);
+    } else {
+      this.player.triggerInvalidFeedback();
+      if (this.ui) this.ui.showToast(evalRes.reason, 'error', 2200);
+    }
+    this.syncHudArea();
     this.tracer.startAt(this.player.x, this.player.y);
+  }
+
+  syncHudArea() {
+    const targetEl = document.getElementById('side-target-area');
+    const curEl = document.getElementById('side-current-area');
+    if (targetEl && this.territory) {
+      const rem = this.territory.getRemainingTargets();
+      targetEl.textContent = rem.length > 0 ? rem.map((t) => `${t.targetArea}`).join(' / ') + ' cells' : 'DONE';
+    }
+    if (curEl && this.territory) {
+      curEl.textContent = `${this.territory.lastArea} cells`;
+    }
   }
 
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
         this.grid.render(ctx, renderer);
+      }
+      if (this.territory) {
+        this.territory.render(ctx, renderer);
       }
       if (this.tracer) {
         this.tracer.render(ctx, renderer);
