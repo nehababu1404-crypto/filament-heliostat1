@@ -5,7 +5,8 @@ import { Renderer } from './renderer.js';
 import { GridEngine } from './grid.js';
 import { CollisionSystem } from './collision.js';
 import { PlayerWheel } from './player.js';
-import { BoundaryTracer, TerritoryManager } from './territory.js';
+import { BoundaryTracer, TerritoryManager, computeEnclosedTerritory } from './territory.js';
+import { ValveNetwork } from './obstacles.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -37,7 +38,8 @@ export class Game {
     this.player = new PlayerWheel(1, 1);
     this.tracer = new BoundaryTracer();
     this.tracer.startAt(1, 1);
-    this.territory = new TerritoryManager([{ id: 'A', label: 'Primary Core', targetArea: 9, requiredValves: 0 }]);
+    this.territory = new TerritoryManager([{ id: 'A', label: 'Primary Core', targetArea: 9, requiredValves: 1 }]);
+    this.valves = new ValveNetwork([{ id: 'V1', cx: 2, cy: 2 }]);
     this.inputLocked = false;
     this.lastMoveTime = 0;
 
@@ -80,6 +82,7 @@ export class Game {
     if (this.state === GAME_STATES.PLAYING) {
       if (this.player) this.player.update(dt);
       if (this.territory) this.territory.update(dt);
+      if (this.valves) this.valves.update(dt);
     }
   }
 
@@ -164,13 +167,24 @@ export class Game {
   }
 
   onLoopClosed(loop) {
-    const evalRes = this.territory.evaluateLoop(loop, this.grid, 0);
+    const enclosed = computeEnclosedTerritory(loop, this.grid.width, this.grid.height);
+    const matchingValves = this.valves ? this.valves.getValvesInCells(enclosed.cellKeys) : [];
+    const evalRes = this.territory.evaluateLoop(loop, this.grid, matchingValves.length);
     if (evalRes.ok) {
+      const activated = this.valves ? this.valves.activateInCells(evalRes.cellKeys) : [];
+      for (const v of activated) {
+        const vp = this.renderer.cellCenterToScreen(v.cx, v.cy);
+        this.renderer.spawnBurst(vp.x, vp.y, '#34f5b5', 16);
+      }
       if (this.ui) {
-        this.ui.showToast(`Territory locked: ${evalRes.area} cells!`, 'success', 2000);
+        this.ui.showToast(
+          `Territory locked: ${evalRes.area} cells (+${activated.length} valve${activated.length === 1 ? '' : 's'})!`,
+          'success',
+          2200
+        );
       }
       const p = this.renderer.vertexToScreen(this.player.x, this.player.y);
-      this.renderer.spawnBurst(p.x, p.y, '#34f5b5', 18);
+      this.renderer.spawnBurst(p.x, p.y, '#48e5ff', 18);
     } else {
       this.player.triggerInvalidFeedback();
       if (this.ui) this.ui.showToast(evalRes.reason, 'error', 2200);
@@ -182,12 +196,16 @@ export class Game {
   syncHudArea() {
     const targetEl = document.getElementById('side-target-area');
     const curEl = document.getElementById('side-current-area');
+    const valveEl = document.getElementById('side-valves');
     if (targetEl && this.territory) {
       const rem = this.territory.getRemainingTargets();
       targetEl.textContent = rem.length > 0 ? rem.map((t) => `${t.targetArea}`).join(' / ') + ' cells' : 'DONE';
     }
     if (curEl && this.territory) {
       curEl.textContent = `${this.territory.lastArea} cells`;
+    }
+    if (valveEl && this.valves) {
+      valveEl.textContent = `${this.valves.getActivatedCount()} / ${this.valves.getTotalCount()}`;
     }
   }
 
@@ -198,6 +216,9 @@ export class Game {
       }
       if (this.territory) {
         this.territory.render(ctx, renderer);
+      }
+      if (this.valves) {
+        this.valves.render(ctx, renderer);
       }
       if (this.tracer) {
         this.tracer.render(ctx, renderer);
