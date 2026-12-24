@@ -70,7 +70,11 @@ export class Game {
 
     this.boundLoop = (ts) => this.loop(ts);
     this.boundKeyDown = (e) => this.handleKeyDown(e);
+    this.boundCanvasClick = (e) => this.handleCanvasPointer(e);
     window.addEventListener('keydown', this.boundKeyDown);
+    if (this.canvas) {
+      this.canvas.addEventListener('pointerdown', this.boundCanvasClick);
+    }
     window.addEventListener('resize', () => {
       if (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED) {
         this.renderFrame();
@@ -178,6 +182,30 @@ export class Game {
         return `<span class="sw-pill ${cls}">${s.id}: ${stateLabel}</span>`;
       })
       .join('');
+  }
+
+  handleCanvasPointer(e) {
+    if (this.state !== GAME_STATES.PLAYING || !this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    const py = e.clientY - rect.top;
+    const vertex = this.renderer.screenToNearestVertex(px, py, 0.48);
+    if (!vertex) return;
+
+    // Tapping a switch directly toggles it if player is standing on or adjacent to it
+    if (this.switches) {
+      const sw = this.switches.switches.find((s) => s.x === vertex.x && s.y === vertex.y);
+      if (sw && Math.abs(sw.x - this.player.x) + Math.abs(sw.y - this.player.y) <= 1) {
+        this.interactSwitch(sw.id);
+        return;
+      }
+    }
+
+    const dx = vertex.x - this.player.x;
+    const dy = vertex.y - this.player.y;
+    if (Math.abs(dx) + Math.abs(dy) === 1) {
+      this.attemptMove(dx, dy);
+    }
   }
 
   handleKeyDown(e) {

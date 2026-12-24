@@ -180,6 +180,19 @@
         <div id="canvas-stage" class="canvas-stage">
           <canvas id="game-canvas" aria-label="Filament Heliostat Puzzle Grid"></canvas>
           <div id="toast-banner" class="toast-banner" aria-live="polite"></div>
+          <!-- Touch controls for mobile / tablet -->
+          <div id="touch-controls" class="touch-controls hidden" aria-label="Touch Controls">
+            <div class="dpad">
+              <button type="button" class="dpad-btn dpad-up" data-dir="up" aria-label="Move Up">▲</button>
+              <button type="button" class="dpad-btn dpad-left" data-dir="left" aria-label="Move Left">◀</button>
+              <button type="button" class="dpad-btn dpad-down" data-dir="down" aria-label="Move Down">▼</button>
+              <button type="button" class="dpad-btn dpad-right" data-dir="right" aria-label="Move Right">▶</button>
+            </div>
+            <div class="touch-actions">
+              <button type="button" class="touch-act-btn" id="btn-touch-switch">Switch (E)</button>
+              <button type="button" class="touch-act-btn" id="btn-touch-anchor">Anchor</button>
+            </div>
+          </div>
         </div>
         <aside class="side-panel" aria-label="Puzzle Status">
           <div class="side-card">
