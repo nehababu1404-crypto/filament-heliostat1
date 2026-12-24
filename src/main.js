@@ -6,7 +6,7 @@ import { Game, GAME_STATES } from './game.js';
 import { LEVELS } from './levels.js';
 import { StorageManager } from './storage.js';
 
-export const GAME_VERSION = '0.18.0';
+export const GAME_VERSION = '1.0.0';
 export const GAME_TITLE = 'Filament Heliostat';
 
 export function initApp() {
