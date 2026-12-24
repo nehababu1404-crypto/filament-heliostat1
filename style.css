@@ -848,6 +848,38 @@ body {
   color: var(--text-muted);
 }
 
+.sw-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sw-pill {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  padding: 0.22rem 0.48rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+}
+
+.sw-pill.sw-active {
+  color: #8effd5;
+  border-color: rgba(52, 245, 181, 0.55);
+  background: rgba(52, 245, 181, 0.12);
+}
+
+.sw-pill.sw-idle {
+  color: #ffe2a8;
+  border-color: rgba(255, 190, 79, 0.48);
+  background: rgba(255, 190, 79, 0.1);
+}
+
+.sw-pill.sw-locked {
+  color: #dec8ff;
+  border-color: rgba(157, 107, 255, 0.72);
+  background: rgba(157, 107, 255, 0.22);
+}
+
 .hidden {
   display: none !important;
 }

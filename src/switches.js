@@ -57,6 +57,23 @@ export class SwitchSystem {
     return this.barriers.some((b) => b.edgeKey === k && b.closed);
   }
 
+  getControllingSwitchForEdge(ax, ay, bx, by) {
+    const k = edgeKey(ax, ay, bx, by);
+    const barrier = this.barriers.find((b) => b.edgeKey === k && b.closed);
+    if (!barrier) return null;
+    return this.switches.find((s) => s.linkedBarriers.includes(barrier.id)) || null;
+  }
+
+  getSwitchSummaries() {
+    return this.switches.map((s) => ({
+      id: s.id,
+      active: s.active,
+      locked: s.locked,
+      lockTimer: s.lockTimer,
+      isLastUsed: s.id === this.lastUsedSwitchId,
+    }));
+  }
+
   toggleSwitch(switchId) {
     const sw = this.getSwitchById(switchId);
     if (!sw) return { ok: false, reason: 'Switch not found.' };

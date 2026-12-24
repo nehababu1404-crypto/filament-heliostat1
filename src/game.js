@@ -109,6 +109,7 @@ export class Game {
         this.handleEmpEvents(events);
         this.syncHudEmp();
       }
+      this.syncHudSwitches();
     }
   }
 
@@ -145,6 +146,29 @@ export class Game {
     if (timerEl) timerEl.textContent = snap.text;
     if (fillEl) fillEl.style.width = `${Math.max(0, Math.min(100, snap.progress))}%`;
     if (statusEl) statusEl.textContent = snap.status;
+  }
+
+  syncHudSwitches() {
+    const card = document.getElementById('side-switches-card');
+    const list = document.getElementById('side-switches-list');
+    if (!card || !list || !this.switches) return;
+    const summaries = this.switches.getSwitchSummaries();
+    card.classList.toggle('hidden', summaries.length === 0);
+    if (summaries.length === 0) return;
+
+    const sig = summaries
+      .map((s) => `${s.id}:${s.locked ? Math.ceil(s.lockTimer) : s.active ? 'O' : 'C'}`)
+      .join('|');
+    if (this._lastSwitchSig === sig) return;
+    this._lastSwitchSig = sig;
+
+    list.innerHTML = summaries
+      .map((s) => {
+        const stateLabel = s.locked ? `LOCK ${Math.ceil(s.lockTimer)}s` : s.active ? 'OPEN' : 'CLOSED';
+        const cls = s.locked ? 'sw-locked' : s.active ? 'sw-active' : 'sw-idle';
+        return `<span class="sw-pill ${cls}">${s.id}: ${stateLabel}</span>`;
+      })
+      .join('');
   }
 
   handleKeyDown(e) {
@@ -276,7 +300,16 @@ export class Game {
     const check = this.collision.validateMove(this.player.x, this.player.y, nx, ny);
     if (!check.valid) {
       this.player.triggerInvalidFeedback();
-      if (this.ui) this.ui.showToast(check.reason || 'Invalid move', 'error', 1400);
+      let msg = check.reason || 'Invalid move';
+      if (this.switches) {
+        const ctrl = this.switches.getControllingSwitchForEdge(this.player.x, this.player.y, nx, ny);
+        if (ctrl) {
+          msg = ctrl.locked
+            ? `Barrier locked! Wait for ${ctrl.id} EMP recovery (${ctrl.lockTimer.toFixed(1)}s).`
+            : `Barrier closed! Toggle Switch ${ctrl.id} first.`;
+        }
+      }
+      if (this.ui) this.ui.showToast(msg, 'error', 1800);
       return false;
     }
 
@@ -535,6 +568,8 @@ export class Game {
     this.syncHudEnergy();
     this.syncHudArea();
     this.syncHudEmp();
+    this._lastSwitchSig = '';
+    this.syncHudSwitches();
   }
 
   setState(nextState) {
