@@ -2,6 +2,7 @@
  * Core Game Loop and State Controller for Filament Heliostat.
  */
 import { Renderer } from './renderer.js';
+import { GridEngine } from './grid.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -23,6 +24,12 @@ export class Game {
     this.lastFrameTime = 0;
     this.gridWidth = 6;
     this.gridHeight = 6;
+    this.grid = new GridEngine(6, 6, {
+      blockedCells: [
+        { cx: 5, cy: 0 },
+        { cx: 0, cy: 5 },
+      ],
+    });
 
     this.boundLoop = (ts) => this.loop(ts);
     window.addEventListener('resize', () => {
@@ -62,25 +69,10 @@ export class Game {
 
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
-      // Placeholder preview grid lines until GridEngine is wired in Commit 04
-      const { originX, originY, cellSize, gridWidth, gridHeight } = renderer.layout;
-      ctx.save();
-      ctx.strokeStyle = 'rgba(72, 229, 255, 0.24)';
-      ctx.lineWidth = 1.5;
-      for (let x = 0; x <= gridWidth; x++) {
-        ctx.beginPath();
-        ctx.moveTo(originX + x * cellSize, originY);
-        ctx.lineTo(originX + x * cellSize, originY + gridHeight * cellSize);
-        ctx.stroke();
+      if (this.grid) {
+        this.grid.render(ctx, renderer);
       }
-      for (let y = 0; y <= gridHeight; y++) {
-        ctx.beginPath();
-        ctx.moveTo(originX, originY + y * cellSize);
-        ctx.lineTo(originX + gridWidth * cellSize, originY + y * cellSize);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }, this.gridWidth, this.gridHeight);
+    }, this.grid.width, this.grid.height);
   }
 
   setState(nextState) {
