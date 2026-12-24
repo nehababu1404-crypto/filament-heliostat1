@@ -49,6 +49,7 @@ export function initApp() {
   };
   bindBtn('btn-restart', () => game.restartLevel());
   bindBtn('btn-clear-trace', () => game.clearTrace());
+  bindBtn('btn-pause', () => game.togglePause());
 
   return { title: GAME_TITLE, version: GAME_VERSION, ui, game };
 }

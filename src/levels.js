@@ -16,6 +16,14 @@ export const LEVELS = [
     fracturePenalty: 5,
     objectiveText: 'Enclose a 9-cell territory containing Frost Valve V1.',
     hint: 'Use Arrow keys or WASD to trace a 3×3 square around V1 and return to the pulsing anchor.',
+    tutorialSteps: [
+      'Step 1/5: Press Arrow Keys or WASD to move the boundary wheel.',
+      'Step 2/5: Keep moving along the cyan dashed blueprint to trace a boundary.',
+      'Step 3/5: Return to the pulsing green anchor node to close the loop.',
+      'Step 4/5: Exact flood-fill verifies your enclosed cell area (9 cells).',
+      'Step 5/5: Close the 3×3 loop around Valve V1 to activate it!',
+    ],
+    guideRect: { x: 1, y: 1, w: 3, h: 3, label: '3×3 = 9 cells' },
     targets: [
       { id: 'A', label: 'Primary Core', targetArea: 9, requiredValves: 1 },
     ],
@@ -44,6 +52,10 @@ export const LEVELS = [
     fracturePenalty: 5,
     objectiveText: 'Enclose Region A (8 cells) & Region B (10 cells) to activate both valves.',
     hint: 'Trace a 4×2 box around V1. Use Switch S1 (E/Space) to lower the barrier blocking Region B.',
+    regionHints: [
+      { id: 'A', label: 'A: 8 cells (V1)' },
+      { id: 'B', label: 'B: 10 cells (V2)' },
+    ],
     targets: [
       { id: 'A', label: 'Region A', targetArea: 8, requiredValves: 1 },
       { id: 'B', label: 'Region B', targetArea: 10, requiredValves: 1 },

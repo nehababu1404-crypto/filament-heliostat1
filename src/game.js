@@ -175,6 +175,18 @@ export class Game {
       return;
     }
 
+    if (e.code === 'KeyR') {
+      e.preventDefault();
+      this.restartLevel();
+      return;
+    }
+
+    if (e.code === 'Escape') {
+      e.preventDefault();
+      this.togglePause();
+      return;
+    }
+
     if (e.code === 'Space') {
       e.preventDefault();
       const sw = this.switches ? this.switches.findNearbySwitch(this.player.x, this.player.y, 0) : null;
@@ -204,6 +216,7 @@ export class Game {
       if (this.ui) this.ui.showToast(res.reason, res.locked ? 'warning' : 'error', 1800);
       return false;
     }
+    this.consumeEnergy(1);
     const sp = this.renderer.vertexToScreen(res.switchObj.x, res.switchObj.y);
     this.renderer.spawnBurst(sp.x, sp.y, res.switchObj.active ? '#34f5b5' : '#ffbe4f', 12);
     if (this.ui) {
@@ -213,7 +226,22 @@ export class Game {
         1600
       );
     }
+    this.checkEnergyDepletion();
     return true;
+  }
+
+  togglePause() {
+    if (this.state === GAME_STATES.PLAYING) {
+      this.setState(GAME_STATES.PAUSED);
+      if (this.ui) this.ui.showToast('PAUSED — press Esc or Resume to continue', 'info', 2500);
+    } else if (this.state === GAME_STATES.PAUSED) {
+      this.setState(GAME_STATES.PLAYING);
+      if (this.ui) this.ui.showToast('Resumed', 'info', 1000);
+    }
+    const pauseBtn = document.getElementById('btn-pause');
+    if (pauseBtn) {
+      pauseBtn.textContent = this.state === GAME_STATES.PAUSED ? 'Resume (Esc)' : 'Pause (Esc)';
+    }
   }
 
   toggleAnchor() {
@@ -226,6 +254,8 @@ export class Game {
       this.tracer.startAt(this.player.x, this.player.y);
       if (this.ui) this.ui.showToast('Anchor dropped — trace a closed loop!', 'info', 1600);
     }
+    const modeEl = document.getElementById('side-mode');
+    if (modeEl) modeEl.textContent = this.player.tracing ? 'Tracing' : 'Reposition';
   }
 
   clearTrace() {
@@ -265,6 +295,12 @@ export class Game {
         this.ui.showToast(`FRACTURE HAZARD! -${this.fracturePenaltyCost} energy & trace reset`, 'error', 2200);
       }
       this.syncHudEnergy();
+      this.checkEnergyDepletion();
+      return false;
+    }
+
+    if (this.energy <= 0) {
+      this.triggerGameOver('Energy depleted! Restart to try a more efficient route.');
       return false;
     }
 
@@ -276,14 +312,57 @@ export class Game {
         return false;
       }
       this.player.moveTo(nx, ny);
+      if (traceResult.status !== 'undone') {
+        this.consumeEnergy(1);
+      }
+      this.updateTutorialHint();
       if (traceResult.status === 'closed') {
         this.onLoopClosed(traceResult.loop);
+      } else {
+        this.checkEnergyDepletion();
       }
       return true;
     }
 
     this.player.moveTo(nx, ny);
+    this.consumeEnergy(1);
+    this.checkEnergyDepletion();
     return true;
+  }
+
+  consumeEnergy(amount) {
+    this.energy = Math.max(0, this.energy - amount);
+    this.syncHudEnergy();
+  }
+
+  checkEnergyDepletion() {
+    if (this.energy <= 0 && !this.isLevelObjectiveComplete()) {
+      this.triggerGameOver('Energy exhausted! Plan a shorter boundary route.');
+    }
+  }
+
+  isLevelObjectiveComplete() {
+    const regionsDone = this.territory.allCompleted();
+    const valvesDone = this.valves.allActivated();
+    return regionsDone && valvesDone;
+  }
+
+  triggerGameOver(message) {
+    this.setState(GAME_STATES.GAME_OVER);
+    this.renderer.triggerFlash('rgba(255, 79, 115, 0.35)', 0.45);
+    if (this.ui) this.ui.showToast(message, 'error', 3600);
+  }
+
+  updateTutorialHint() {
+    const lvl = this.currentLevel;
+    if (!lvl || !Array.isArray(lvl.tutorialSteps)) return;
+    const hintEl = document.getElementById('side-hint-text');
+    if (!hintEl) return;
+    const len = this.tracer.getLength();
+    if (len <= 1) hintEl.textContent = lvl.tutorialSteps[0];
+    else if (len <= 5) hintEl.textContent = lvl.tutorialSteps[1];
+    else if (len <= 10) hintEl.textContent = lvl.tutorialSteps[2];
+    else hintEl.textContent = lvl.tutorialSteps[4];
   }
 
   onLoopClosed(loop) {
@@ -298,19 +377,33 @@ export class Game {
       }
       if (this.ui) {
         this.ui.showToast(
-          `Territory locked: ${evalRes.area} cells (+${activated.length} valve${activated.length === 1 ? '' : 's'})!`,
+          `Region ${evalRes.target.id} locked: ${evalRes.area} cells (+${activated.length} valve${activated.length === 1 ? '' : 's'})!`,
           'success',
           2200
         );
       }
       const p = this.renderer.vertexToScreen(this.player.x, this.player.y);
       this.renderer.spawnBurst(p.x, p.y, '#48e5ff', 18);
+      this.syncHudArea();
+      this.tracer.startAt(this.player.x, this.player.y);
+      if (this.isLevelObjectiveComplete()) {
+        this.onLevelCompleted();
+      }
+      return;
     } else {
       this.player.triggerInvalidFeedback();
       if (this.ui) this.ui.showToast(evalRes.reason, 'error', 2200);
     }
     this.syncHudArea();
     this.tracer.startAt(this.player.x, this.player.y);
+  }
+
+  onLevelCompleted() {
+    this.setState(GAME_STATES.LEVEL_COMPLETE);
+    this.renderer.triggerFlash('rgba(52, 245, 181, 0.35)', 0.4);
+    if (this.ui) {
+      this.ui.showToast(`LEVEL ${this.currentLevelId} COMPLETE!`, 'success', 3200);
+    }
   }
 
   syncHudArea() {
@@ -336,11 +429,35 @@ export class Game {
     }
   }
 
+  renderGuideOverlay(ctx, renderer) {
+    const guide = this.currentLevel?.guideRect;
+    if (!guide || this.territory.allCompleted()) return;
+    const { originX, originY, cellSize } = renderer.layout;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(52, 245, 181, 0.45)';
+    ctx.fillStyle = 'rgba(52, 245, 181, 0.06)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([7, 7]);
+    const gx = originX + guide.x * cellSize;
+    const gy = originY + guide.y * cellSize;
+    const gw = guide.w * cellSize;
+    const gh = guide.h * cellSize;
+    ctx.fillRect(gx, gy, gw, gh);
+    ctx.strokeRect(gx, gy, gw, gh);
+    ctx.setLineDash([]);
+    ctx.font = `700 ${Math.max(10, Math.floor(cellSize * 0.2))}px monospace`;
+    ctx.fillStyle = 'rgba(130, 255, 212, 0.85)';
+    ctx.textAlign = 'center';
+    ctx.fillText(guide.label, gx + gw / 2, gy - 8);
+    ctx.restore();
+  }
+
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
         this.grid.render(ctx, renderer);
       }
+      this.renderGuideOverlay(ctx, renderer);
       if (this.territory) {
         this.territory.render(ctx, renderer);
       }
