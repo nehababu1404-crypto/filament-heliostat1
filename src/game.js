@@ -3,6 +3,8 @@
  */
 import { Renderer } from './renderer.js';
 import { GridEngine } from './grid.js';
+import { CollisionSystem } from './collision.js';
+import { PlayerWheel } from './player.js';
 
 export const GAME_STATES = {
   MENU: 'menu',
@@ -30,8 +32,14 @@ export class Game {
         { cx: 0, cy: 5 },
       ],
     });
+    this.collision = new CollisionSystem(this.grid);
+    this.player = new PlayerWheel(1, 1);
+    this.inputLocked = false;
+    this.lastMoveTime = 0;
 
     this.boundLoop = (ts) => this.loop(ts);
+    this.boundKeyDown = (e) => this.handleKeyDown(e);
+    window.addEventListener('keydown', this.boundKeyDown);
     window.addEventListener('resize', () => {
       if (this.state === GAME_STATES.PLAYING || this.state === GAME_STATES.PAUSED) {
         this.renderFrame();
@@ -65,12 +73,59 @@ export class Game {
 
   update(dt) {
     this.renderer.updateEffects(dt);
+    if (this.state === GAME_STATES.PLAYING && this.player) {
+      this.player.update(dt);
+    }
+  }
+
+  handleKeyDown(e) {
+    if (this.state !== GAME_STATES.PLAYING) return;
+    if (e.repeat) return;
+
+    const dirMap = {
+      ArrowUp: [0, -1],
+      KeyW: [0, -1],
+      ArrowDown: [0, 1],
+      KeyS: [0, 1],
+      ArrowLeft: [-1, 0],
+      KeyA: [-1, 0],
+      ArrowRight: [1, 0],
+      KeyD: [1, 0],
+    };
+
+    const delta = dirMap[e.code];
+    if (delta) {
+      e.preventDefault();
+      this.attemptMove(delta[0], delta[1]);
+    }
+  }
+
+  attemptMove(dx, dy) {
+    if (this.state !== GAME_STATES.PLAYING || this.inputLocked) return false;
+    const now = performance.now();
+    if (now - this.lastMoveTime < 75) return false;
+    this.lastMoveTime = now;
+
+    const nx = this.player.x + dx;
+    const ny = this.player.y + dy;
+    const check = this.collision.validateMove(this.player.x, this.player.y, nx, ny);
+    if (!check.valid) {
+      this.player.triggerInvalidFeedback();
+      if (this.ui) this.ui.showToast(check.reason || 'Invalid move', 'error', 1400);
+      return false;
+    }
+
+    this.player.moveTo(nx, ny);
+    return true;
   }
 
   renderFrame() {
     this.renderer.render((ctx, renderer) => {
       if (this.grid) {
         this.grid.render(ctx, renderer);
+      }
+      if (this.player) {
+        this.player.render(ctx, renderer);
       }
     }, this.grid.width, this.grid.height);
   }
